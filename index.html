@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaduzito 3D</title>
+    <!-- Versão fixada para a página não quebrar quando a biblioteca atualizar -->
+    <script type="module" src="https://unpkg.com/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #fff;
+            background: radial-gradient(circle at 50% 35%, #4a4d52 0%, #232528 75%);
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            padding: 24px 20px 4px;
+            font-size: 32px;
+            letter-spacing: 1px;
+            color: #ff7a1a;
+        }
+
+        .subtitulo {
+            margin: 0 0 8px;
+            font-size: 15px;
+            color: #cfd3d8;
+        }
+
+        model-viewer {
+            display: block;
+            margin: 0 auto;
+            width: 92%;
+            max-width: 600px;
+            height: 62vh;
+            min-height: 380px;
+            background: transparent;
+            --poster-color: transparent;
+        }
+
+        #ar-btn {
+            display: none;
+            margin: 12px auto 24px;
+            padding: 14px 28px;
+            font-size: 17px;
+            font-weight: bold;
+            color: #fff;
+            background: #ff7a1a;
+            border: none;
+            border-radius: 28px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        #ar-btn:hover { background: #e96a0c; }
+        #ar-btn:active { transform: translateY(2px); }
+
+        .aviso {
+            display: none;
+            margin: 12px auto 24px;
+            padding: 14px 18px;
+            max-width: 380px;
+            width: 90%;
+            font-size: 16px;
+            line-height: 1.4;
+            color: #1d1f21;
+            background: #f1f3f5;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>KADUZITO</h1>
+    <p class="subtitulo">Arraste para girar, use dois dedos (ou a roda do mouse) para ampliar e mover</p>
+
+    <!--
+        src      = modelo para Android e navegador (.glb)
+        ios-src  = opcional: se existir um kaduzito.usdz, acrescente ios-src="kaduzito.usdz"
+                   para o iPhone usar o arquivo nativo em vez da conversão automática
+    -->
+    <model-viewer
+        id="boneco"
+        src="kaduzito.glb"
+        poster="kaduzito-poster.jpg"
+        alt="Personagem Kaduzito em 3D"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        ar-placement="floor"
+        ar-scale="auto"
+        orientation="0 0 -90deg"
+        camera-controls
+        min-camera-orbit="auto auto 40%"
+        max-camera-orbit="auto auto 300%"
+        autoplay
+        shadow-intensity="1"
+        touch-action="pan-y">
+    </model-viewer>
+
+    <button id="ar-btn" type="button">VER NO SEU ESPAÇO</button>
+    <div id="aviso" class="aviso"></div>
+
+    <script>
+        const boneco = document.getElementById('boneco');
+        const arBtn = document.getElementById('ar-btn');
+        const aviso = document.getElementById('aviso');
+
+        function mostrarAviso(texto) {
+            arBtn.style.display = 'none';
+            aviso.textContent = texto;
+            aviso.style.display = 'block';
+        }
+
+        arBtn.addEventListener('click', () => boneco.activateAR());
+
+        // Pergunta ao próprio model-viewer se o aparelho consegue abrir a
+        // realidade aumentada, em vez de adivinhar pelo nome do navegador.
+        boneco.addEventListener('load', () => {
+            if (boneco.canActivateAR) {
+                arBtn.style.display = 'inline-block';
+            } else {
+                mostrarAviso('Para ver o Kaduzito no seu ambiente, abra esta página em um celular ou tablet compatível com realidade aumentada (Chrome no Android ou Safari no iPhone).');
+            }
+        });
+
+        boneco.addEventListener('error', () => {
+            mostrarAviso('Não foi possível carregar o modelo 3D. Confira se o arquivo kaduzito.glb está na mesma pasta desta página.');
+        });
+    </script>
+</body>
+</html>
