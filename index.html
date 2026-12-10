@@ -61,7 +61,6 @@
             object-fit: cover;
             background: #000;
         }
-        #camera.espelhada { transform: scaleX(-1); }
 
         model-viewer {
             position: absolute;
@@ -130,6 +129,7 @@
             inset: 0;
             z-index: 10;
             background: #000;
+            overflow: hidden;
         }
         body.foto #camera { display: block; }
         body.foto .so-foto { display: flex; }
@@ -143,6 +143,7 @@
             pointer-events: none;
         }
 
+        .redondo:disabled { opacity: 0.4; }
         .redondo {
             width: 46px;
             height: 46px;
@@ -166,6 +167,14 @@
             transform: translateY(-50%);
         }
         .zoom-foto .redondo { font-size: 28px; font-weight: bold; }
+        #zoom-nivel {
+            padding: 3px 0;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.45);
+            border-radius: 10px;
+        }
 
         .barra-base {
             position: absolute;
@@ -295,12 +304,13 @@
         </div>
 
         <div class="zoom-foto so-foto">
-            <button id="zoom-mais" class="redondo" type="button" aria-label="Aumentar o personagem">+</button>
-            <button id="zoom-menos" class="redondo" type="button" aria-label="Diminuir o personagem">−</button>
+            <button id="zoom-mais" class="redondo" type="button" aria-label="Aproximar o ambiente">+</button>
+            <span id="zoom-nivel">1x</span>
+            <button id="zoom-menos" class="redondo" type="button" aria-label="Afastar o ambiente">−</button>
         </div>
 
         <div class="barra-base so-foto">
-            <p class="dica-foto">Arraste para girar · pinça para ampliar · dois dedos para mover</p>
+            <p class="dica-foto">Mexa no personagem com os dedos · use + e − para o zoom do ambiente</p>
             <button id="disparar" type="button" aria-label="Tirar foto"></button>
         </div>
 
@@ -375,8 +385,8 @@
                 video: { facingMode: { ideal: lado }, width: { ideal: 1920 }, height: { ideal: 1080 } }
             });
             camera.srcObject = fluxo;
-            camera.classList.toggle('espelhada', lado === 'user');
             await camera.play();
+            prepararZoom();
         }
 
         function pararCamera() {
@@ -385,6 +395,44 @@
                 fluxo = null;
             }
             camera.srcObject = null;
+        }
+
+        // ---------- Zoom do ambiente (imagem da câmera) ----------
+        // Usa o zoom da própria câmera quando o aparelho oferece; senão, amplia a imagem (zoom digital).
+        // O personagem não é afetado: ele continua sendo ajustado com os dedos.
+        const ZOOM_MAX = 4;
+        let zoom = 1;          // nível mostrado ao usuário (1x a 4x)
+        let zoomOptico = null; // { trilha, min, max } quando a câmera tem zoom próprio
+        let zoomDigital = 1;   // ampliação aplicada à imagem
+
+        function prepararZoom() {
+            zoom = 1;
+            zoomOptico = null;
+            const trilha = fluxo && fluxo.getVideoTracks()[0];
+            const caps = trilha && trilha.getCapabilities ? trilha.getCapabilities() : null;
+            if (caps && caps.zoom && caps.zoom.max > caps.zoom.min) {
+                zoomOptico = { trilha, min: caps.zoom.min, max: caps.zoom.max };
+            }
+            aplicarZoom();
+        }
+
+        function aplicarZoom() {
+            let digital = zoom;
+            if (zoomOptico) {
+                const alvo = Math.min(zoomOptico.min * zoom, zoomOptico.max);
+                zoomOptico.trilha.applyConstraints({ advanced: [{ zoom: alvo }] }).catch(() => {});
+                digital = zoom / (alvo / zoomOptico.min);   // o que faltar vira zoom digital
+            }
+            zoomDigital = Math.max(1, digital);
+            camera.style.transform = (lado === 'user' ? 'scaleX(-1) ' : '') + 'scale(' + zoomDigital + ')';
+            $('zoom-nivel').textContent = (Math.round(zoom * 10) / 10) + 'x';
+            $('zoom-mais').disabled = zoom >= ZOOM_MAX - 0.01;
+            $('zoom-menos').disabled = zoom <= 1.01;
+        }
+
+        function mudarZoom(fator) {
+            zoom = Math.min(ZOOM_MAX, Math.max(1, zoom * fator));
+            aplicarZoom();
         }
 
         async function abrirFoto() {
@@ -434,7 +482,7 @@
                 const ctx = tela.getContext('2d');
 
                 // Câmera: mesmo enquadramento do object-fit: cover
-                const fator = Math.max(largura / camera.videoWidth, altura / camera.videoHeight);
+                const fator = Math.max(largura / camera.videoWidth, altura / camera.videoHeight) * zoomDigital;
                 const lv = camera.videoWidth * fator;
                 const av = camera.videoHeight * fator;
                 ctx.save();
@@ -502,9 +550,8 @@
         $('fechar-foto').addEventListener('click', fecharFoto);
         $('trocar-camera').addEventListener('click', trocarCamera);
         $('disparar').addEventListener('click', tirarFoto);
-        // Zoom do personagem no modo foto (a pinça continua funcionando)
-        $('zoom-mais').addEventListener('click', () => boneco.zoom(1));
-        $('zoom-menos').addEventListener('click', () => boneco.zoom(-1));
+        $('zoom-mais').addEventListener('click', () => mudarZoom(1.25));
+        $('zoom-menos').addEventListener('click', () => mudarZoom(1 / 1.25));
         $('salvar').addEventListener('click', salvarFoto);
         $('compartilhar').addEventListener('click', compartilharFoto);
         $('outra').addEventListener('click', () => $('resultado').classList.remove('aberto'));
