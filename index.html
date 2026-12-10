@@ -156,6 +156,17 @@
             pointer-events: auto;
         }
 
+        .zoom-foto {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            z-index: 3;
+            flex-direction: column;
+            gap: 12px;
+            transform: translateY(-50%);
+        }
+        .zoom-foto .redondo { font-size: 28px; font-weight: bold; }
+
         .barra-base {
             position: absolute;
             left: 0; right: 0; bottom: 0;
@@ -281,6 +292,11 @@
         <div class="barra-topo so-foto">
             <button id="fechar-foto" class="redondo" type="button" aria-label="Fechar câmera">✕</button>
             <button id="trocar-camera" class="redondo" type="button" aria-label="Trocar de câmera">⟲</button>
+        </div>
+
+        <div class="zoom-foto so-foto">
+            <button id="zoom-mais" class="redondo" type="button" aria-label="Aumentar o personagem">+</button>
+            <button id="zoom-menos" class="redondo" type="button" aria-label="Diminuir o personagem">−</button>
         </div>
 
         <div class="barra-base so-foto">
@@ -486,6 +502,9 @@
         $('fechar-foto').addEventListener('click', fecharFoto);
         $('trocar-camera').addEventListener('click', trocarCamera);
         $('disparar').addEventListener('click', tirarFoto);
+        // Zoom do personagem no modo foto (a pinça continua funcionando)
+        $('zoom-mais').addEventListener('click', () => boneco.zoom(1));
+        $('zoom-menos').addEventListener('click', () => boneco.zoom(-1));
         $('salvar').addEventListener('click', salvarFoto);
         $('compartilhar').addEventListener('click', compartilharFoto);
         $('outra').addEventListener('click', () => $('resultado').classList.remove('aberto'));
