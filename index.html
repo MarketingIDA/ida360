@@ -76,6 +76,19 @@
         /* Esconde o botão de AR embutido: usamos o nosso */
         model-viewer::part(default-ar-button) { display: none; }
 
+        /* Logo pequena no canto inferior direito do palco (e das fotos) */
+        #logo {
+            position: absolute;
+            right: 10px;
+            bottom: 8px;
+            z-index: 2;
+            width: 84px;
+            height: auto;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+        }
+        body.foto #logo { bottom: calc(22px + env(safe-area-inset-bottom)); }
+
         .acoes {
             flex: none;
             display: flex;
@@ -275,6 +288,8 @@
             <button id="disparar" type="button" aria-label="Tirar foto"></button>
         </div>
 
+        <img id="logo" src="logo.webp" alt="Guardiões da Inclusão">
+
         <div id="flash"></div>
     </main>
 
@@ -415,6 +430,15 @@
                 const modeloBlob = await boneco.toBlob({ mimeType: 'image/png', idealAspect: false });
                 const modelo = await createImageBitmap(modeloBlob);
                 ctx.drawImage(modelo, 0, 0, largura, altura);
+
+                // Logo: mesma posição em que aparece na tela
+                const logo = $('logo');
+                if (logo.complete && logo.naturalWidth) {
+                    const cl = logo.getBoundingClientRect();
+                    const cp = palco.getBoundingClientRect();
+                    ctx.drawImage(logo, (cl.left - cp.left) * escala, (cl.top - cp.top) * escala,
+                        cl.width * escala, cl.height * escala);
+                }
 
                 fotoBlob = await new Promise((ok) => tela.toBlob(ok, 'image/jpeg', 0.92));
                 if (fotoUrl) URL.revokeObjectURL(fotoUrl);
